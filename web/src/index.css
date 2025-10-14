@@ -1,0 +1,88 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* Paleta de colores */
+  --color-bg: #0f172a; /* slate-900 */
+  --color-surface: #111827; /* gray-900 */
+  --color-card: #1f2937; /* gray-800 */
+  --color-text: #e5e7eb; /* gray-200 */
+  --color-muted: #9ca3af; /* gray-400 */
+  --color-primary: #22c55e; /* emerald-500 */
+  --color-primary-600: #16a34a; /* emerald-600 */
+  --color-accent: #38bdf8; /* sky-400 */
+
+  color-scheme: light dark;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: inherit;
+}
+a:hover {
+  color: var(--color-primary);
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--color-bg), var(--color-surface));
+}
+
+h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+button {
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 0.6em 1.2em;
+  font-size: 1em;
+  font-weight: 600;
+  font-family: inherit;
+  background-color: var(--color-card);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+button:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-600);
+}
+button:focus,
+button:focus-visible {
+  outline: 4px auto -webkit-focus-ring-color;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg: #f0f9ff; /* sky-50 */
+    --color-surface: #ffffff;
+    --color-card: #f8fafc; /* slate-50 */
+    --color-text: #0f172a; /* slate-900 */
+    --color-muted: #475569; /* slate-600 */
+    --color-primary: #2563eb; /* blue-600 */
+    --color-primary-600: #1d4ed8; /* blue-700 */
+    --color-accent: #0891b2; /* cyan-600 */
+  }
+  a:hover {
+    color: var(--color-primary);
+  }
+  button {
+    background-color: var(--color-card);
+    color: var(--color-text);
+  }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta renovada (inspirada en azul/cian moderno) -->
+    <color name="md_theme_primary">#2563EB</color> <!-- Blue 600 -->
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_background">#F8FAFC</color> <!-- Slate 50 -->
+    <color name="md_theme_onBackground">#0F172A</color> <!-- Slate 900 -->
+
+    <!-- Colores por defecto que algunas plantillas esperan -->
+    <color name="purple_200">#BB86FC</color>
+    <color name="purple_500">#6200EE</color>
+    <color name="purple_700">#3700B3</color>
+    <color name="teal_200">#03DAC5</color>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+</resources>
