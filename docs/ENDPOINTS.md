@@ -61,20 +61,28 @@ curl -X POST "https://x8ki-letl-twmt.n7.xano.io/api:3Xncgo9I/products" \
 ## Subida de imágenes (UploadService)
 
 - Método: `POST`
-- Ruta: `upload`
-- URL completa: `${XANO_STORE_BASE}/upload` → `https://x8ki-letl-twmt.n7.xano.io/api:3Xncgo9I/upload`
+- Ruta: `upload/image`
+- URL completa: `${XANO_STORE_BASE}/upload/image`
 - Headers: `Authorization: Bearer <token>`
 - Tipo de contenido: `multipart/form-data`
 - Parte requerida: `image` (`MultipartBody.Part`)
-- Response: `UploadResponse { id?: Int, url?: String }`
+- Response: `Array<ProductImage>` (JSON array). Cada elemento puede contener `id`, `url`, `path`, y `meta`.
 
-Ejemplo cURL:
+Ejemplo cURL (respuesta como array):
 
 ```sh
-curl -X POST "https://x8ki-letl-twmt.n7.xano.io/api:3Xncgo9I/upload" \
+curl -X POST "$XANO_STORE_BASE/upload/image" \
   -H "Authorization: Bearer $TOKEN" \
   -F "image=@/ruta/a/archivo.jpg"
+# → [ { "id":123, "path":"/files/imagen.jpg", "url":"https://.../files/imagen.jpg" } ]
 ```
+
+## FunctionStock: integración sugerida
+
+- Entrada esperada en creación de producto: `{"nombre","descripcion","precio","imagenes":Array<ProductImage>,"foto":String?}`.
+- Persistir `imagenes` como relación 1:N o como JSON array en `producto`.
+- Mantener compatibilidad con `foto` (URL absoluta o relativa) para miniatura principal.
+- En `GET /producto`, devolver tanto `imagenes` (array) como `foto` para compatibilidad del cliente.
 
 ## Notas de implementación
 

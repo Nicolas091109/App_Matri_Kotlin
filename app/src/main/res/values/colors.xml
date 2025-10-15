@@ -5,6 +5,7 @@
     <color name="md_theme_onPrimary">#FFFFFF</color>
     <color name="md_theme_background">#F8FAFC</color> <!-- Slate 50 -->
     <color name="md_theme_onBackground">#0F172A</color> <!-- Slate 900 -->
+    <color name="md_theme_outline">#D1D5DB</color> <!-- Cool Gray 300 -->
 
     <!-- Colores por defecto que algunas plantillas esperan -->
     <color name="purple_200">#BB86FC</color>

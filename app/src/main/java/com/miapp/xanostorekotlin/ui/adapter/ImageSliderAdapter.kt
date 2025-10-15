@@ -4,12 +4,13 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import com.miapp.xanostorekotlin.R
 import com.miapp.xanostorekotlin.databinding.ItemImageSliderBinding
 
-class ImageSliderAdapter(private val images: List<String>) :
+// Acepta una lista de Any para poder cargar tanto URLs como recursos locales.
+class ImageSliderAdapter(private val images: List<Any>) :
     RecyclerView.Adapter<ImageSliderAdapter.ImageViewHolder>() {
 
-    // El ViewHolder contiene la vista de una sola imagen del carrusel.
     inner class ImageViewHolder(val binding: ItemImageSliderBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ImageViewHolder {
@@ -18,15 +19,12 @@ class ImageSliderAdapter(private val images: List<String>) :
     }
 
     override fun onBindViewHolder(holder: ImageViewHolder, position: Int) {
-        // Obtenemos la URL de la imagen en la posición actual.
-        val imageUrl = images[position]
-        // Usamos Coil para cargar la imagen en el ImageView.
-        holder.binding.imageView.load(imageUrl) {
-            placeholder(android.R.drawable.ic_menu_gallery)
-            error(android.R.drawable.ic_dialog_alert)
+        val image = images[position]
+        holder.binding.imageView.load(image) {
+            placeholder(R.drawable.ic_image_placeholder)
+            error(R.drawable.ic_image_placeholder)
         }
     }
 
-    // El carrusel tendrá tantas páginas como imágenes haya en la lista.
     override fun getItemCount(): Int = images.size
 }

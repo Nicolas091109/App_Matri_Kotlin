@@ -125,6 +125,11 @@ class ProductsFragment : Fragment() {
             try {
                 val service = RetrofitClient.createProductService(requireContext())
                 val products = withContext(Dispatchers.IO) { service.getProducts() }
+                try {
+                    products.take(10).forEach { p ->
+                        android.util.Log.d("ProductsFragment", "Producto ${p.id} -> images=${p.images?.size ?: 0}, photo=${p.photo}")
+                    }
+                } catch (_: Exception) {}
                 allProducts = products
                 adapter.updateData(products)
             } catch (_: Exception) {

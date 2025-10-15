@@ -15,10 +15,13 @@ import androidx.activity.result.contract.ActivityResultContracts // API moderna 
 import androidx.fragment.app.Fragment // Clase base de la que hereda nuestro 'AddProductFragment'.
 import androidx.lifecycle.lifecycleScope // Proporciona un 'CoroutineScope' que está atado al ciclo de vida del fragmento, para lanzar corrutinas de forma segura.
 import com.miapp.xanostorekotlin.api.RetrofitClient // Nuestra clase personalizada para crear instancias del cliente de red (Retrofit).
+import com.miapp.xanostorekotlin.api.ApiConfig
 import com.miapp.xanostorekotlin.databinding.FragmentAddProductBinding // Clase generada automáticamente por ViewBinding para acceder a las vistas del XML de forma segura.
 import com.miapp.xanostorekotlin.model.CreateProductRequest // Nuestro modelo de datos (data class) que define la estructura del JSON para crear un producto.
 import com.miapp.xanostorekotlin.model.ProductImage // Nuestro modelo que representa un objeto de imagen completo devuelto por la API.
 import com.miapp.xanostorekotlin.ui.adapter.ImagePreviewAdapter // El adaptador para nuestro RecyclerView, que mostrará las imágenes seleccionadas.
+import com.miapp.xanostorekotlin.ui.adapter.ImageSliderAdapter
+import com.google.android.material.tabs.TabLayoutMediator
 import kotlinx.coroutines.Dispatchers // Proporciona los diferentes hilos para ejecutar las corrutinas (ej. 'IO' para operaciones de red/disco).
 import kotlinx.coroutines.async // Lanza una corrutina que devuelve un resultado (un 'Deferred'), útil para tareas en paralelo.
 import kotlinx.coroutines.awaitAll // Espera a que una colección de tareas 'async' (Deferred) termine.
@@ -28,6 +31,8 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull // Utilidad para convertir 
 import okhttp3.MultipartBody // Se usa para construir el cuerpo de una petición que envía archivos (multipart/form-data).
 import okhttp3.RequestBody.Companion.toRequestBody // Extensión para convertir un array de bytes en un 'RequestBody' que Retrofit puede enviar.
 import java.io.IOException // Clase de excepción para errores de entrada/salida (I/O), como no poder leer un archivo.
+import java.net.URL
+import coil.load
 
 /**
  * AddProductFragment: Un fragmento que muestra un formulario para añadir un nuevo producto.
@@ -58,8 +63,18 @@ class AddProductFragment : Fragment() {
         if (uris.isNotEmpty()) {
             selectedImageUris.clear() // Limpia la lista anterior.
             selectedImageUris.addAll(uris) // Añade todas las nuevas URIs seleccionadas.
-            imagePreviewAdapter.notifyDataSetChanged() // Notifica al adaptador que los datos han cambiado para que redibuje el RecyclerView.
-            binding.rvImagePreview.visibility = View.VISIBLE // Hace visible el RecyclerView de vista previa.
+            imagePreviewAdapter.notifyDataSetChanged() // Mantiene soporte para el RecyclerView (por si quieres compararlo).
+            // Mostrar carrusel en vez de lista para la vista previa
+            val items: List<Any> = selectedImageUris.map { it }
+            binding.vpImagePreview.adapter = ImageSliderAdapter(items)
+            binding.vpImagePreview.isUserInputEnabled = items.size > 1
+            binding.vpImagePreview.visibility = View.VISIBLE
+            binding.rvImagePreview.visibility = View.GONE
+            binding.tabIndicatorPreview.visibility = if (items.size > 1) View.VISIBLE else View.GONE
+            if (items.size > 1) {
+                try { binding.tabIndicatorPreview.removeAllTabs() } catch (_: Throwable) {}
+                TabLayoutMediator(binding.tabIndicatorPreview, binding.vpImagePreview) { _, _ -> }.attach()
+            }
         }
     }
 
@@ -136,30 +151,45 @@ class AddProductFragment : Fragment() {
                     // 'map' crea una lista de tareas de subida. 'async' se usa para que cada subida se ejecute en paralelo.
                     val uploadTasks = selectedImageUris.map { uri ->
                         async(Dispatchers.IO) { // 'async' con 'Dispatchers.IO' para ejecutar en un hilo de red.
-                            uploadImage(uri) // Llama a nuestra función de subida para cada imagen.
+                            uploadImages(uri) // Ahora devuelve la LISTA completa del endpoint.
                         }
                     }
-                    val results = uploadTasks.awaitAll() // Espera a que TODAS las subidas terminen.
-                    uploadedImages.addAll(results.filterNotNull()) // Añade a la lista solo los resultados que no fueron nulos (subidas exitosas).
-                    Log.d("AddProductFragment", "Subida finalizada. ${uploadedImages.size} imágenes subidas con éxito.")
+                    val listResults: List<List<ProductImage>> = uploadTasks.awaitAll() // Espera todas las subidas.
+                    // Aplanar todas las listas devueltas por el endpoint (que responde un array)
+                    val flattened = listResults.flatten()
+                    uploadedImages.addAll(flattened)
+                    Log.d("AddProductFragment", "Subida finalizada. ${uploadedImages.size} imágenes agregadas (arrays aplanados).")
                 }
 
                 // --- FASE 2: CREACIÓN DEL PRODUCTO ---
                 val service = RetrofitClient.createProductService(requireContext()) // Obtiene el servicio de Retrofit para crear productos.
 
-                // ¡¡¡LÓGICA CORREGIDA BASADA EN EL ERROR DE XANO!!!
-                // Si se subieron imágenes, usamos esa lista. Si no, usamos 'null'.
+                // Construir lista de imágenes si hay subidas
                 val imageObjects = if (uploadedImages.isNotEmpty()) uploadedImages else null
 
-                // Creamos el objeto de la petición usando imágenes si existen; si no, usamos la URL única de foto
+                // Elegir una foto principal siempre: prioriza input photoUrl, si no, primera imagen subida
+                val mainPhoto: String? = when {
+                    !photoUrl.isNullOrBlank() -> photoUrl
+                    uploadedImages.isNotEmpty() -> {
+                        val first = uploadedImages.first()
+                        val raw = first.url ?: first.path
+                        if (raw.startsWith("http")) raw else {
+                            val base = URL(ApiConfig.storeBaseUrl)
+                            val portPart = if (base.port != -1) ":${base.port}" else ""
+                            val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                            "${base.protocol}://${base.host}$portPart$normalized"
+                        }
+                    }
+                    else -> null
+                }
+
+                // Crear request con imágenes (si existen) y establecer foto principal para garantizar imagen
                 val req = CreateProductRequest(
                     name = name,
                     description = description,
                     price = price,
                     images = imageObjects,
-                    photo = if (imageObjects == null) {
-                        if (photoUrl.isNullOrBlank()) null else photoUrl
-                    } else null
+                    photo = mainPhoto
                 )
 
                 Log.d("AddProductFragment", "Enviando petición para crear producto: $req") // Log para depurar el JSON que se envía.
@@ -167,6 +197,48 @@ class AddProductFragment : Fragment() {
                 val resp = withContext(Dispatchers.IO) { service.createProduct(req) }
                 if (resp != null) {
                     Toast.makeText(requireContext(), "Producto creado exitosamente", Toast.LENGTH_SHORT).show()
+                    // Mostrar carrusel de vista previa del producto creado (si existen imágenes)
+                    resp.product?.let { createdProduct ->
+                        val imageItems = mutableListOf<Any>()
+                        createdProduct.images?.let { list ->
+                            val base = URL(ApiConfig.storeBaseUrl)
+                            val portPart = if (base.port != -1) ":${base.port}" else ""
+                            list.forEach { img ->
+                                val raw = img.url ?: img.path
+                                val url = if (raw.startsWith("http")) raw else {
+                                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                                    "${base.protocol}://${base.host}$portPart$normalized"
+                                }
+                                imageItems.add(url)
+                            }
+                        }
+                        if (imageItems.isEmpty()) {
+                            createdProduct.photo?.let { raw ->
+                                val url = if (raw.startsWith("http")) raw else {
+                                    val base = URL(ApiConfig.storeBaseUrl)
+                                    val portPart = if (base.port != -1) ":${base.port}" else ""
+                                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                                    "${base.protocol}://${base.host}$portPart$normalized"
+                                }
+                                imageItems.add(url)
+                            }
+                        }
+                        if (imageItems.isEmpty()) {
+                            imageItems.add(com.miapp.xanostorekotlin.R.drawable.ic_image_placeholder)
+                        }
+
+                        binding.tvCreatedPreviewTitle.visibility = View.VISIBLE
+                        binding.vpCreatedPreview.adapter = ImageSliderAdapter(imageItems)
+                        try { binding.vpCreatedPreview.setCurrentItem(0, false) } catch (_: Throwable) {}
+                        binding.vpCreatedPreview.isUserInputEnabled = imageItems.size > 1
+                        binding.vpCreatedPreview.visibility = View.VISIBLE
+                        binding.imgCreatedPreview.visibility = View.GONE
+                        binding.tabIndicatorCreatedPreview.visibility = if (imageItems.size > 1) View.VISIBLE else View.GONE
+                        if (imageItems.size > 1) {
+                            try { binding.tabIndicatorCreatedPreview.removeAllTabs() } catch (_: Throwable) {}
+                            TabLayoutMediator(binding.tabIndicatorCreatedPreview, binding.vpCreatedPreview) { _, _ -> }.attach()
+                        }
+                    }
                     clearForm() // Limpia el formulario si la creación fue exitosa.
                 } else {
                     Toast.makeText(requireContext(), "Error: No se recibió confirmación del servidor", Toast.LENGTH_LONG).show()
@@ -185,7 +257,7 @@ class AddProductFragment : Fragment() {
     }
 
     // Función suspendida que sube UNA imagen a la vez y devuelve el objeto ProductImage o null si falla.
-    private suspend fun uploadImage(uri: Uri): ProductImage? = withContext(Dispatchers.IO) {
+    private suspend fun uploadImages(uri: Uri): List<ProductImage> = withContext(Dispatchers.IO) {
         try {
             // --- PREPARACIÓN DEL ARCHIVO ---
             val contentResolver = requireContext().contentResolver
@@ -195,34 +267,23 @@ class AddProductFragment : Fragment() {
 
             // Convierte los bytes en un 'RequestBody' con su tipo MIME correcto (ej. "image/jpeg").
             val requestBody = bytes.toRequestBody(contentResolver.getType(uri)?.toMediaTypeOrNull())
-            // Crea la parte 'Multipart' que se enviará. "content" es el nombre del campo que Xano espera.
+            // Crea la parte 'Multipart' que se enviará. Xano espera el campo "content" (array file resource).
+            // Enviamos una imagen por request; el endpoint devolverá una lista con ese elemento.
             val part = MultipartBody.Part.createFormData("content", "image.jpg", requestBody)
 
             // --- LLAMADA A LA API ---
             val uploadService = RetrofitClient.createUploadService(requireContext())
 
-            // 1. La llamada a la API devuelve una LISTA de ProductImage, no un solo objeto.
+            // La llamada a la API devuelve una LISTA (array) de ProductImage.
             val imageList: List<ProductImage> = uploadService.uploadImage(part)
-
-            // 2. Extraemos el primer (y probablemente único) elemento de la lista.
-            // .firstOrNull() es seguro, devuelve el primer elemento o 'null' si la lista está vacía.
-            val productImage = imageList.firstOrNull()
-
-            // 3. Hacemos un log para confirmar que el objeto se extrajo correctamente.
-            if (productImage != null) {
-                Log.d("AddProductFragment", "Imagen subida exitosamente: ${productImage.path}")
-            } else {
-                Log.w("AddProductFragment", "La subida tuvo éxito pero la lista de imágenes devuelta estaba vacía.")
-            }
-
-            // 4. Devolvemos el objeto 'ProductImage' (o null), que es el tipo de retorno esperado de esta función.
-            productImage
+            Log.d("AddProductFragment", "Upload respondió ${imageList.size} elemento(s) para URI: $uri")
+            imageList
 
         } catch (e: Exception) {
             // Si algo falla durante la subida de ESTA imagen, se captura aquí.
             Log.e("AddProductFragment", "Falló la subida de la imagen: $uri", e)
-            // Devolvemos 'null' para que la corrutina principal sepa que esta subida falló.
-            null
+            // Devolvemos lista vacía para que la corrutina principal pueda continuar.
+            emptyList()
         }
     }
 
@@ -238,6 +299,10 @@ class AddProductFragment : Fragment() {
         selectedImageUris.clear()
         imagePreviewAdapter.notifyDataSetChanged()
         binding.rvImagePreview.visibility = View.GONE
+        binding.vpImagePreview.visibility = View.GONE
+        binding.tabIndicatorPreview.visibility = View.GONE
+        binding.vpCreatedPreview.visibility = View.GONE
+        binding.tabIndicatorCreatedPreview.visibility = View.GONE
     }
 
     // Se llama cuando la vista del fragmento está a punto de ser destruida.

@@ -6,10 +6,10 @@ import android.view.ViewGroup // Import del contenedor padre en RecyclerView
 import androidx.recyclerview.widget.RecyclerView // Import de la clase base RecyclerView
 import com.miapp.xanostorekotlin.model.Product // Import del modelo Product (que ahora tiene la lista de imágenes)
 import com.miapp.xanostorekotlin.databinding.ItemProductBinding // Import del ViewBinding del item_product.xml
-import coil.load // Extensión de Coil para cargar imágenes en ImageView
 import com.miapp.xanostorekotlin.ui.ProductDetailActivity
 import com.miapp.xanostorekotlin.R
 import com.miapp.xanostorekotlin.api.ApiConfig
+import com.google.android.material.tabs.TabLayoutMediator
 import java.net.URL
 import java.text.NumberFormat
 import java.util.Locale
@@ -40,23 +40,50 @@ class ProductAdapter(private var items: List<Product> = emptyList()) : // Adapta
         // 1. OBTENER EL DATO
         val product = items[position]
 
-        // 2. MANEJO DE LA IMAGEN (seguro para nulos; usa url o path; si no, photo)
-        val resolvedImageUrl: String? =
-            product.images?.firstOrNull()?.let { first ->
-                first.url ?: run {
+        // 2. MANEJO DE LAS IMÁGENES PARA CARRUSEL (urls normalizadas y fallback a placeholder)
+        val imageItems = mutableListOf<Any>()
+        product.images?.forEach { first ->
+            val raw = first.url ?: first.path
+            raw?.let {
+                val url = if (it.startsWith("http")) it else {
                     val base = URL(ApiConfig.storeBaseUrl)
-                    "${base.protocol}://${base.host}${first.path}"
+                    val portPart = if (base.port != -1) ":${base.port}" else ""
+                    val normalized = if (it.startsWith("/")) it else "/$it"
+                    "${base.protocol}://${base.host}$portPart$normalized"
                 }
-            } ?: product.photo
-
-        if (resolvedImageUrl != null) {
-            android.util.Log.d("ProductAdapter", "Cargando imagen desde: $resolvedImageUrl")
-            holder.binding.imgProduct.load(resolvedImageUrl) {
-                placeholder(R.drawable.ic_image_placeholder)
-                error(R.drawable.ic_image_placeholder)
+                imageItems.add(url)
             }
-        } else {
-            holder.binding.imgProduct.setImageResource(R.drawable.ic_image_placeholder)
+        }
+        if (imageItems.isEmpty()) {
+            val raw = product.photo
+            raw?.let {
+                val url = if (it.startsWith("http")) it else {
+                    val base = URL(ApiConfig.storeBaseUrl)
+                    val portPart = if (base.port != -1) ":${base.port}" else ""
+                    val normalized = if (it.startsWith("/")) it else "/$it"
+                    "${base.protocol}://${base.host}$portPart$normalized"
+                }
+                imageItems.add(url)
+            }
+        }
+        if (imageItems.isEmpty()) {
+            imageItems.add(R.drawable.ic_image_placeholder)
+        }
+        android.util.Log.d("ProductAdapter", "Cargando ${imageItems.size} imagen(es) en carrusel para ${product.name}")
+        holder.binding.imagePager.adapter = com.miapp.xanostorekotlin.ui.adapter.ImageSliderAdapter(imageItems)
+        // Forzar que el carrusel empiece en la primera imagen
+        try { holder.binding.imagePager.setCurrentItem(0, false) } catch (_: Throwable) {}
+        holder.binding.imagePager.isUserInputEnabled = imageItems.size > 1
+        // Vincular indicadores de página si hay más de una imagen
+        holder.binding.tabIndicator.apply {
+            visibility = if (imageItems.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        if (imageItems.size > 1) {
+            // Desacoplar mediadores previos a evitar duplicados al reciclar
+            try { holder.binding.tabIndicator.removeAllTabs() } catch (_: Throwable) {}
+            TabLayoutMediator(holder.binding.tabIndicator, holder.binding.imagePager) { _, _ ->
+                // No necesitamos configurar texto de pestañas, solo los puntos
+            }.attach()
         }
 
         // MANEJO DEL CLIC

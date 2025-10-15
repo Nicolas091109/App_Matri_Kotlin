@@ -10,6 +10,7 @@ import com.miapp.xanostorekotlin.ui.adapter.ImageSliderAdapter // Importa el ada
 import com.miapp.xanostorekotlin.api.ApiConfig
 import com.miapp.xanostorekotlin.ui.CartManager
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.tabs.TabLayoutMediator
 import java.net.URL
 
 /**
@@ -75,22 +76,45 @@ class ProductDetailActivity : AppCompatActivity() { // La clase hereda de AppCom
         binding.tvProductStock.text = "Stock: ${product.stock ?: "No especificado"}"
 
         // --- CONFIGURAR EL CARRUSEL DE IMÁGENES ---
-        val imageUrls = mutableListOf<String>()
+        val imageUrls = mutableListOf<Any>()
         // 1) Si hay lista images, rellenar usando url o fallback por path
         product.images?.let { imageList ->
             val base = URL(ApiConfig.storeBaseUrl)
+            val portPart = if (base.port != -1) ":${base.port}" else ""
             imageList.forEach { img ->
-                val url = img.url ?: "${base.protocol}://${base.host}${img.path}"
+                val raw = img.url ?: img.path
+                val url = if (raw.startsWith("http")) raw else {
+                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                    "${base.protocol}://${base.host}$portPart$normalized"
+                }
                 imageUrls.add(url)
             }
         }
         // 2) Si no hay lista, usar el campo único photo/foto
         if (imageUrls.isEmpty()) {
-            product.photo?.let { imageUrls.add(it) }
+            product.photo?.let { raw ->
+                val url = if (raw.startsWith("http")) raw else {
+                    val base = URL(ApiConfig.storeBaseUrl)
+                    val portPart = if (base.port != -1) ":${base.port}" else ""
+                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                    "${base.protocol}://${base.host}$portPart$normalized"
+                }
+                imageUrls.add(url)
+            }
+        }
+        if (imageUrls.isEmpty()) {
+            imageUrls.add(com.miapp.xanostorekotlin.R.drawable.ic_image_placeholder)
         }
         if (imageUrls.isNotEmpty()) {
             val adapter = ImageSliderAdapter(imageUrls)
             binding.imageViewPager.adapter = adapter
+            // Asegurar que el carrusel inicia en la primera imagen
+            try { binding.imageViewPager.setCurrentItem(0, false) } catch (_: Throwable) {}
+            // Mostrar indicadores solo si hay más de una imagen
+            binding.tabIndicator.visibility = if (imageUrls.size > 1) android.view.View.VISIBLE else android.view.View.GONE
+            if (imageUrls.size > 1) {
+                TabLayoutMediator(binding.tabIndicator, binding.imageViewPager) { _, _ -> }.attach()
+            }
         }
     }
 }

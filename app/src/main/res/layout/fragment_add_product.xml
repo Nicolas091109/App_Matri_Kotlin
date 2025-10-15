@@ -82,6 +82,26 @@
             android:layout_marginTop="16dp"
             android:text="Seleccionar Imágenes" />
 
+        <!-- Carrusel de vista previa (ViewPager2) para imágenes seleccionadas -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/vpImagePreview"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <!-- Indicadores del carrusel de vista previa -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabIndicatorPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:visibility="gone"
+            app:tabIndicatorColor="@color/md_theme_primary"
+            app:tabIndicatorFullWidth="false"
+            app:tabSelectedTextColor="@color/md_theme_primary"
+            app:tabTextColor="@color/md_theme_outline" />
+
         <!-- RecyclerView para mostrar la vista previa de las imágenes seleccionadas -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvImagePreview"
@@ -111,6 +131,44 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
             android:visibility="gone" />
+
+        <!-- Vista previa después de crear el producto -->
+        <TextView
+            android:id="@+id/tvCreatedPreviewTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Vista previa del producto creado"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/imgCreatedPreview"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="8dp"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <!-- Carrusel para vista previa del producto creado -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/vpCreatedPreview"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <!-- Indicadores para el carrusel del producto creado -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabIndicatorCreatedPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:visibility="gone"
+            app:tabIndicatorColor="@color/md_theme_primary"
+            app:tabIndicatorFullWidth="false"
+            app:tabSelectedTextColor="@color/md_theme_primary"
+            app:tabTextColor="@color/md_theme_outline" />
 
     </LinearLayout>
 </ScrollView>

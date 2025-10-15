@@ -14,12 +14,23 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/imgProduct"
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/imagePager"
             android:layout_width="match_parent"
             android:layout_height="150dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="Imagen del producto" />
+            android:contentDescription="Carrusel de imágenes del producto" />
+
+        <!-- Indicadores de página para el carrusel -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:tabIndicatorAnimationDuration="150"
+            app:tabIndicatorColor="@color/md_theme_primary"
+            app:tabIndicatorFullWidth="false"
+            app:tabSelectedTextColor="@color/md_theme_primary"
+            app:tabTextColor="@color/md_theme_outline"/>
 
         <LinearLayout
             android:layout_width="match_parent"

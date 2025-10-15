@@ -85,11 +85,20 @@ class CartActivity : AppCompatActivity() {
 
             // Miniatura
             val firstUrl = p.images?.firstOrNull()?.let { img ->
-                img.url ?: run {
+                val raw = img.url ?: img.path
+                if (raw.startsWith("http")) raw else {
                     val base = java.net.URL(com.miapp.xanostorekotlin.api.ApiConfig.storeBaseUrl)
-                    "${base.protocol}://${base.host}${img.path}"
+                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                    "${base.protocol}://${base.host}$normalized"
                 }
-            } ?: p.photo
+            } ?: run {
+                val raw = p.photo
+                if (raw != null && !raw.startsWith("http")) {
+                    val base = java.net.URL(com.miapp.xanostorekotlin.api.ApiConfig.storeBaseUrl)
+                    val normalized = if (raw.startsWith("/")) raw else "/$raw"
+                    "${base.protocol}://${base.host}$normalized"
+                } else raw
+            }
             if (firstUrl != null) {
                 holder.binding.imgThumb.load(firstUrl) {
                     placeholder(com.miapp.xanostorekotlin.R.drawable.ic_image_placeholder)
